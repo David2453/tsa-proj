@@ -1,0 +1,13 @@
+# Python artifacts
+__pycache__/
+*.pyc
+
+# SignServer binaries and runtime data
+signserver-ce/
+signserver-data/
+
+# Generated timestamp samples and bundles
+*.tsq
+*.tsr
+*.p12
+

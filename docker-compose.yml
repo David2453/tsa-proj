@@ -1,0 +1,39 @@
+version: "3.8"
+
+services:
+  signserver:
+    image: keyfactor/signserver-ce:latest
+    container_name: signserver-ce
+    ports:
+      - "8080:8080"
+      - "8443:8443"
+    environment:
+      - LOG_LEVEL_APP=INFO
+      - LOG_LEVEL_SERVER=INFO
+      - ADMINWEB_ACCESS=true
+      # Persist DB to the mounted volume (H2 by default)
+      - DATABASE_JDBC_URL=jdbc:h2:/mnt/persistent/signserverdb;DB_CLOSE_DELAY=-1
+      - DATABASE_USER=signserver
+      - DATABASE_PASSWORD=signserver
+    volumes:
+      - ./signserver-data:/mnt/persistent
+      - ./certs:/mnt/certs:ro
+      - ./signserver-config:/mnt/config:ro
+    restart: unless-stopped
+
+  tsa-web:
+    build: ./tsa-web
+    container_name: tsa-web
+    depends_on:
+      - signserver
+    environment:
+      - TSA_ENDPOINT=http://signserver:8080/signserver/process?workerName=tsaSigner
+      - MAX_UPLOAD_BYTES=5242880
+      - PORT=5000
+      - CA_CERT_FILE=/certs/ca.crt.pem
+      - TSA_CERT_FILE=/certs/tsa.crt.pem
+    ports:
+      - "5000:5000"
+    volumes:
+      - ./certs:/certs:ro
+    restart: unless-stopped
